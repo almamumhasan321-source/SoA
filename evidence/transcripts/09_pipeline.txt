@@ -20,7 +20,7 @@ stage 4/5  the gate
   55 passed, 0 failed
 
 stage 5/5  what would be promoted
-  commit  e86e569
+  commit  e3d0b0b
   images  tagged with that sha, never latest
 
-pipeline finished in 9 seconds
+pipeline finished in 14 seconds
