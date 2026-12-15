@@ -1,0 +1,22 @@
+{
+  "name": "checkout",
+  "version": 2,
+  "description": "Hold the stock, take the money, tell the customer.",
+  "stops": [
+    {
+      "service": "inventory",
+      "operation": "reserve-stock",
+      "undo": "release-stock"
+    },
+    {
+      "service": "payment",
+      "operation": "authorise-payment",
+      "undo": "void-authorisation"
+    },
+    {
+      "service": "notification",
+      "operation": "send-confirmation",
+      "always": true
+    }
+  ]
+}

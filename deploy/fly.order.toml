@@ -1,0 +1,40 @@
+# One of six. The other five differ only in app name, internal port and the
+# schema their DATABASE_URL points at, so this file is the one worth reading.
+#
+# Two machines in one region. Malta's traffic is Malta's: a second region buys
+# latency nobody measures and doubles a bill the CFO does read.
+app = "maltashop-order"
+primary_region = "mad"               # Madrid: 38 ms from Malta, same legal area
+
+[build]
+  # No Dockerfile here on purpose. CI pushes a digest that has already passed
+  # the gate, and the release names that digest. Fly never builds anything.
+  image = "registry.fly.io/maltashop-order:placeholder"
+
+[env]
+  SERVICE_PORT = "9680"
+  RUST_LOG = "info"
+
+[http_service]
+  internal_port = 9680
+  force_https = true
+  auto_stop_machines = false         # a checkout must not wait for a cold start
+  min_machines_running = 2
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 300
+
+# Fly probes from outside the container, which is why the image needs no shell
+# and no HTTP client of its own. scripts/wait_ready.sh does the same thing
+# locally, so "ready" means the same word in both places.
+[[http_service.checks]]
+  interval = "10s"
+  timeout = "2s"
+  grace_period = "5s"
+  method = "GET"
+  path = "/health/ready"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

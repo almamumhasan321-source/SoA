@@ -1,0 +1,8 @@
+target/
+out/
+diagrams/out/
+__pycache__/
+*.pyc
+.env
+report/toc_pages.json
+report/cover.local.json

@@ -1,0 +1,39 @@
+# One workspace, six binaries. They share a dependency graph and therefore a
+# build cache, which is what keeps a Rust pipeline inside the fourteen minutes
+# Section 3.1 claims.
+[workspace]
+resolver = "2"
+members = [
+    "crates/platform",
+    "services/order",
+    "services/inventory",
+    "services/payment",
+    "services/loyalty",
+    "services/notification",
+    "services/feed",
+]
+
+[workspace.package]
+version = "2.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "UNLICENSED"
+
+[workspace.dependencies]
+platform = { path = "crates/platform" }
+anyhow = "1.0"
+axum = "0.7"
+chrono = { version = "0.4", features = ["serde"] }
+redis = { version = "0.27", features = ["tokio-comp", "streams"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.41", features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }
+tokio-postgres = { version = "0.7", features = ["with-serde_json-1", "with-chrono-0_4"] }
+tracing = "0.1"
+uuid = { version = "1.11", features = ["v4", "serde"] }
+
+# A release build is what ships; the prototype builds in release so the image
+# and the timings in Section 6.2 are the ones production would see.
+[profile.release]
+opt-level = 2
+codegen-units = 4

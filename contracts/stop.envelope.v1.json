@@ -1,0 +1,44 @@
+{
+  "_comment": [
+    "The envelope the order service puts on maltashop:stop:<service>, frozen.",
+    "",
+    "This file is the contract between the service that issues a slip and every",
+    "service that receives one. It is a real slip, copied out of a running",
+    "platform at the moment it was delivered to inventory, with the clock",
+    "fields fixed so the file does not change between runs.",
+    "",
+    "Two tests read it, and they are the contract test. The producer side lives",
+    "in services/order/src/plans.rs and asserts that what the order service",
+    "builds today still has this shape. The consumer side lives in",
+    "services/inventory/src/stock.rs and asserts that inventory can still read",
+    "this file and find the one thing it depends on, which is payload.lines.",
+    "",
+    "Changing this file is therefore a change both services have to agree to in",
+    "one pull request. Adding a key is allowed and breaks neither test; removing",
+    "or renaming one fails the consumer's test before the change is merged."
+  ],
+  "slip_id": "70a1ab4f-7188-4635-9cf1-38e6e7c0d8ce",
+  "order_id": "c9b1706c-3dce-4db8-bb02-0dc375d3781e",
+  "correlation_id": "90115613-38e3-45d8-a935-a96f5327655b",
+  "itinerary": "checkout.v2",
+  "direction": "FORWARD",
+  "remaining": [
+    { "service": "inventory", "operation": "reserve-stock", "undo": "release-stock" },
+    { "service": "payment", "operation": "authorise-payment", "undo": "void-authorisation" },
+    { "service": "notification", "operation": "send-confirmation", "always": true }
+  ],
+  "owed": [],
+  "visited": [],
+  "payload": {
+    "order_id": "c9b1706c-3dce-4db8-bb02-0dc375d3781e",
+    "reference": "MT-3XENQ9",
+    "customer_id": "MT-G-4406",
+    "channel": "WEB",
+    "partner_id": null,
+    "lines": [
+      { "sku": "CHR-RATTAN", "quantity": 1, "unit_cents": 18750 }
+    ],
+    "total_cents": 18750
+  },
+  "created_at": "2026-03-21T09:14:02.000Z"
+}

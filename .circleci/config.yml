@@ -1,0 +1,107 @@
+# The whole delivery pipeline. It is short on purpose: every stage either runs
+# a command that a developer can run locally (scripts/run_pipeline.sh runs the
+# same five) or promotes an image that an earlier stage already built.
+#
+# The rule the file exists to enforce: an image is built once, on the commit,
+# and the digest that passed the gate is the digest that reaches production.
+# Nothing is rebuilt between staging and production.
+version: 2.1
+
+orbs:
+  docker: circleci/docker@2.8.2
+
+executors:
+  rust:
+    docker:
+      - image: cimg/rust:1.90
+    resource_class: medium
+
+jobs:
+  test:
+    executor: rust
+    steps:
+      - checkout
+      - restore_cache:
+          keys: [cargo-v1-{{ checksum "Cargo.lock" }}]
+      - run:
+          name: the tests that need nothing running
+          command: cargo test --workspace
+      - run:
+          name: lint, with warnings treated as errors
+          command: cargo clippy --workspace --all-targets -- -D warnings
+      - run:
+          name: formatting
+          command: cargo fmt --all --check
+      - save_cache:
+          key: cargo-v1-{{ checksum "Cargo.lock" }}
+          paths: [~/.cargo, target]
+
+  build:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: six images, built once, tagged with the commit
+          command: |
+            export TAG="${CIRCLE_SHA1:0:12}"
+            docker compose build
+            for s in order inventory payment loyalty notification feed; do
+              docker tag "maltashop/itinerary-$s:2.1.0" \
+                "$REGISTRY/maltashop/itinerary-$s:$TAG"
+            done
+      - run:
+          name: the gate, against the images that were just built
+          command: |
+            docker compose up -d
+            bash scripts/wait_ready.sh
+            bash scripts/smoke.sh
+      - run:
+          name: push the digests that passed
+          command: |
+            export TAG="${CIRCLE_SHA1:0:12}"
+            echo "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+            for s in order inventory payment loyalty notification feed; do
+              docker push "$REGISTRY/maltashop/itinerary-$s:$TAG"
+            done
+
+  deploy:
+    docker:
+      - image: cimg/base:current
+    parameters:
+      app_suffix: { type: string }
+      strategy: { type: string }
+    steps:
+      - checkout
+      - run:
+          name: release the digest that passed the gate
+          command: |
+            curl -L https://fly.io/install.sh | sh
+            export PATH="$HOME/.fly/bin:$PATH"
+            export TAG="${CIRCLE_SHA1:0:12}"
+            for s in order inventory payment loyalty notification feed; do
+              flyctl deploy --app "maltashop-$s<< parameters.app_suffix >>" \
+                --image "$REGISTRY/maltashop/itinerary-$s:$TAG" \
+                --strategy << parameters.strategy >> --wait-timeout 300
+            done
+
+workflows:
+  commit:
+    jobs:
+      - test
+      - build:
+          requires: [test]
+      - deploy:
+          name: staging
+          app_suffix: "-staging"
+          strategy: immediate
+          requires: [build]
+      - hold:
+          type: approval
+          requires: [staging]
+          filters: { branches: { only: main } }
+      - deploy:
+          name: production
+          app_suffix: ""
+          strategy: canary
+          requires: [hold]

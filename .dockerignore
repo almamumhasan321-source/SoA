@@ -1,0 +1,9 @@
+target/
+**/target/
+.git/
+report/
+diagrams/out/
+evidence/screenshots/
+evidence/transcripts/
+out/
+.env

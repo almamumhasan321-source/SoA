@@ -1,0 +1,113 @@
+# The whole platform on one machine: six services, six databases inside one
+# Postgres instance, and one Redis holding the streams the slips travel on.
+#
+# What this is not is production. Section 6.2 lists what is missing and what
+# each missing piece would add; the credentials below being literals is the
+# first item on that list.
+name: maltashop-itinerary
+
+# No service declares a healthcheck. These images carry one binary and no HTTP
+# client, so there is nothing inside them that could make the request. In
+# production the platform probes /health/ready from outside the container,
+# which is the right place for it; here scripts/wait_ready.sh does the same
+# from the host. Shipping curl in every image purely to satisfy Compose would
+# be tooling leaking into the artefact.
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  environment: &environment
+    REDIS_URL: redis://redis:6379
+    RUST_LOG: info
+    RUST_BACKTRACE: "1"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - ./deploy/postgres-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    ports: ["5441:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    # Streams are the system of record for work in flight, so they are written
+    # to disk rather than held only in memory.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports: ["6381:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  order-service:
+    <<: *service
+    build: { context: ., target: order }
+    image: maltashop/itinerary-order:2.1.0
+    environment:
+      <<: *environment
+      DATABASE_URL: postgres://order_svc:order_pw@postgres:5432/order_db
+      PORT: "9680"
+      DEFAULT_ITINERARY: checkout.v2
+      ITINERARY_DIR: /app/itineraries
+    ports: ["9680:9680"]
+
+  inventory-service:
+    <<: *service
+    build: { context: ., target: inventory }
+    image: maltashop/itinerary-inventory:2.1.0
+    environment:
+      <<: *environment
+      DATABASE_URL: postgres://inventory_svc:inventory_pw@postgres:5432/inventory_db
+      PORT: "9681"
+    ports: ["9681:9681"]
+
+  payment-service:
+    <<: *service
+    build: { context: ., target: payment }
+    image: maltashop/itinerary-payment:2.1.0
+    environment:
+      <<: *environment
+      DATABASE_URL: postgres://payment_svc:payment_pw@postgres:5432/payment_db
+      PORT: "9682"
+    ports: ["9682:9682"]
+
+  loyalty-service:
+    <<: *service
+    build: { context: ., target: loyalty }
+    image: maltashop/itinerary-loyalty:2.1.0
+    environment:
+      <<: *environment
+      DATABASE_URL: postgres://loyalty_svc:loyalty_pw@postgres:5432/loyalty_db
+      PORT: "9683"
+    ports: ["9683:9683"]
+
+  notification-service:
+    <<: *service
+    build: { context: ., target: notification }
+    image: maltashop/itinerary-notification:2.1.0
+    environment:
+      <<: *environment
+      DATABASE_URL: postgres://notification_svc:notification_pw@postgres:5432/notification_db
+      PORT: "9684"
+    ports: ["9684:9684"]
+
+  feed-service:
+    <<: *service
+    build: { context: ., target: feed }
+    image: maltashop/itinerary-feed:2.1.0
+    environment:
+      <<: *environment
+      DATABASE_URL: postgres://feed_svc:feed_pw@postgres:5432/feed_db
+      PORT: "9685"
+      MAX_PAGE: "500"
+    ports: ["9685:9685"]

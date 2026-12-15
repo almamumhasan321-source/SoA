@@ -1,0 +1,30 @@
+{
+  "name": "checkout",
+  "version": 3,
+  "description": "As v2, with loyalty points awarded before the customer is told.",
+  "stops": [
+    {
+      "service": "inventory",
+      "operation": "reserve-stock",
+      "undo": "release-stock"
+    },
+    {
+      "service": "payment",
+      "operation": "authorise-payment",
+      "undo": "void-authorisation"
+    },
+    {
+      "service": "loyalty",
+      "operation": "award-points",
+      "undo": "revoke-points",
+      "settings": {
+        "points_per_euro": 2
+      }
+    },
+    {
+      "service": "notification",
+      "operation": "send-confirmation",
+      "always": true
+    }
+  ]
+}
