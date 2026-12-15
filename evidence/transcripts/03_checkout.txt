@@ -1,0 +1,15 @@
+$ curl -sS http://localhost:9680/orders/5c463396-7815-4605-9485-e5ff6087aa21 | jq '{order_id, state, itinerary, total_cents}'
+{
+  "order_id": "5c463396-7815-4605-9485-e5ff6087aa21",
+  "state": "CONFIRMED",
+  "itinerary": "checkout.v2",
+  "total_cents": 40950
+}
+
+$ curl -sS http://localhost:9680/orders/5c463396-7815-4605-9485-e5ff6087aa21/slip | jq -r '.visited[] | "\(.service)  \(.operation)  \(.outcome)"'
+inventory  reserve-stock  HELD
+payment  authorise-payment  AUTHORISED
+notification  send-confirmation  SENT
+
+$ curl -sS http://localhost:9683/points/5c463396-7815-4605-9485-e5ff6087aa21 -o /dev/null -w 'loyalty says %{http_code}\n'
+loyalty says 404

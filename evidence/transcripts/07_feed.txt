@@ -1,0 +1,30 @@
+$ curl -sS http://localhost:9685/stats | jq '{events, quarantined, by_type}'
+{
+  "events": 3,
+  "quarantined": 0,
+  "by_type": {
+    "order.cancelled": 1,
+    "order.confirmed": 2
+  }
+}
+
+$ curl -sS 'http://localhost:9685/events?after=0&limit=2' | jq '{count, next_after, events: [.events[] | {seq, event_type, itinerary: .event.itinerary}]}'
+{
+  "count": 2,
+  "next_after": 2,
+  "events": [
+    {
+      "seq": 1,
+      "event_type": "order.confirmed",
+      "itinerary": "checkout.v2"
+    },
+    {
+      "seq": 2,
+      "event_type": "order.confirmed",
+      "itinerary": "checkout.v3"
+    }
+  ]
+}
+
+$ curl -sS 'http://localhost:9685/events?after=2&limit=2' | jq -r '.events[] | "seq \(.seq)  \(.event_type)  \(.event.itinerary)  route: \(.event.data.route | join(" "))"' 
+seq 3  order.cancelled  checkout.v3  route: reserve-stock authorise-payment release-stock send-confirmation

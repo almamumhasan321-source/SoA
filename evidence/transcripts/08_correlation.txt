@@ -1,0 +1,9 @@
+$ docker compose logs --no-log-prefix | grep d051cd55-962a-4ca4-85e7-60ea94ff9a6d | jq -s -r 'sort_by(.time)[] | "\(.time[11:23])  \(.service)  \(.event)"' | head -12
+18:47:00.955  order-service  slip.issued
+18:47:00.960  inventory-service  slip.forwarded
+18:47:00.962  payment-service  slip.forwarded
+18:47:00.964  notification-service  slip.forwarded
+18:47:00.966  order-service  order.settled
+
+$ docker compose logs --no-log-prefix | grep d051cd55-962a-4ca4-85e7-60ea94ff9a6d | jq -r .service | sort -u | tr '\n' ' '
+inventory-service notification-service order-service payment-service 

@@ -1,0 +1,18 @@
+$ docker compose ps --format 'table {{.Service}}\t{{.Status}}' | cut -c1-86
+SERVICE                STATUS
+feed-service           Up Less than a second
+inventory-service      Up Less than a second
+loyalty-service        Up Less than a second
+notification-service   Up Less than a second
+order-service          Up Less than a second
+payment-service        Up Less than a second
+postgres               Up 4 seconds (healthy)
+redis                  Up 4 seconds (healthy)
+
+$ docker image ls --filter reference='maltashop/itinerary-*' --format '{{.Repository}} {{.Size}}' | sort
+maltashop/itinerary-feed 53.5MB
+maltashop/itinerary-inventory 53.8MB
+maltashop/itinerary-loyalty 53.7MB
+maltashop/itinerary-notification 53.7MB
+maltashop/itinerary-order 54.4MB
+maltashop/itinerary-payment 53.7MB

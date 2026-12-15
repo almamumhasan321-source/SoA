@@ -1,0 +1,28 @@
+$ curl -sS http://localhost:9680/orders/198bd69c-0107-4fb8-b9d4-104c69a66419 | jq '{state, failure_reason}'
+{
+  "state": "CANCELLED",
+  "failure_reason": "the amount is above this cardholder's ceiling of EUR 950.00"
+}
+
+$ curl -sS http://localhost:9680/orders/198bd69c-0107-4fb8-b9d4-104c69a66419/slip | jq -r '[.visited[].operation] | join("  →  ")'
+reserve-stock  →  authorise-payment  →  release-stock  →  send-confirmation
+
+$ curl -sS http://localhost:9680/orders/198bd69c-0107-4fb8-b9d4-104c69a66419/slip | jq '{direction, owed: (.owed|length)}'
+{
+  "direction": "UNWINDING",
+  "owed": 0
+}
+
+$ curl -sS http://localhost:9681/holds/198bd69c-0107-4fb8-b9d4-104c69a66419 | jq '{state}'
+{
+  "state": "RELEASED"
+}
+
+$ curl -sS http://localhost:9681/stock | jq -r '.[]|select(.sku=="SOF-2ST-LIN")|"available now \(.available), before this order 4"'
+available now 4, before this order 4
+
+$ curl -sS http://localhost:9684/messages/198bd69c-0107-4fb8-b9d4-104c69a66419 | jq -r '.[0].body' | fold -s -w 86
+We could not complete your order MT-PQGK3A because the amount is above this 
+cardholder's ceiling of EUR 950.00. Nothing has been charged and the items are back 
+on sale. Please try again with another card, or reply to this message and we will 
+help.

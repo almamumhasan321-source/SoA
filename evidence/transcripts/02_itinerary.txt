@@ -1,0 +1,23 @@
+$ curl -sS http://localhost:9680/itineraries | jq '{active, available: [.available[] | {itinerary, stops: [.stops[].operation]}]}'
+{
+  "active": "checkout.v2",
+  "available": [
+    {
+      "itinerary": "checkout.v2",
+      "stops": [
+        "reserve-stock",
+        "authorise-payment",
+        "send-confirmation"
+      ]
+    },
+    {
+      "itinerary": "checkout.v3",
+      "stops": [
+        "reserve-stock",
+        "authorise-payment",
+        "award-points",
+        "send-confirmation"
+      ]
+    }
+  ]
+}

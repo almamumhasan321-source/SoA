@@ -1,0 +1,26 @@
+$ bash scripts/run_pipeline.sh
+
+stage 1/5  the tests that need nothing running
+  27 passed, 0 failed
+
+stage 2/5  six images, built once
+  maltashop/itinerary-feed 53.5MB
+  maltashop/itinerary-inventory 53.8MB
+  maltashop/itinerary-loyalty 53.7MB
+  maltashop/itinerary-notification 53.7MB
+  maltashop/itinerary-order 54.4MB
+  maltashop/itinerary-payment 53.7MB
+
+stage 3/5  the platform, from nothing
+  all services ready
+
+stage 4/5  the gate
+  pass  across more than one service
+  
+  55 passed, 0 failed
+
+stage 5/5  what would be promoted
+  commit  e86e569
+  images  tagged with that sha, never latest
+
+pipeline finished in 9 seconds

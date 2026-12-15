@@ -1,0 +1,31 @@
+$ curl -sS -X POST http://localhost:9680/itineraries/active -H 'content-type: application/json' -d '{"itinerary":"checkout.v3"}' | jq '{active, stops}'
+{
+  "active": "checkout.v3",
+  "stops": [
+    "reserve-stock",
+    "authorise-payment",
+    "award-points",
+    "send-confirmation"
+  ]
+}
+
+$ curl -sS http://localhost:9680/orders/811c2754-c034-4aac-b1f1-ebf727609470/slip | jq -r '[.visited[].operation] | join("  →  ")'
+reserve-stock  →  authorise-payment  →  award-points  →  send-confirmation
+
+$ curl -sS http://localhost:9680/orders/811c2754-c034-4aac-b1f1-ebf727609470/slip | jq '[.visited[] | select(.operation=="award-points") | .detail][0]'
+{
+  "points": 818,
+  "points_per_euro": 2,
+  "repeat": false
+}
+
+$ curl -sS http://localhost:9684/messages/811c2754-c034-4aac-b1f1-ebf727609470 | jq -r '.[0].body' | fold -s -w 86
+Thank you. Your order MT-L3KVVT is confirmed and we are preparing it for dispatch. 
+You have earned 818 loyalty points.
+
+$ docker inspect maltashop-itinerary-loyalty-service-1 maltashop-itinerary-notification-service-1 --format '{{.Name}} started {{.State.StartedAt}} restarts {{.RestartCount}}'
+/maltashop-itinerary-loyalty-service-1 started 2026-12-12T18:46:59.857310547Z restarts 0
+/maltashop-itinerary-notification-service-1 started 2026-12-12T18:46:59.856725756Z restarts 0
+
+$ curl -sS http://localhost:9680/orders/811c2754-c034-4aac-b1f1-ebf727609470 | jq -r '"this order placed \(.created_at)"'
+this order placed 2026-12-12T18:47:01.651111+00:00
